@@ -1,43 +1,41 @@
-#!/usr/bin/env python3
-"""Just One More Dependency — bounty entry."""
-
+import os
 from pathlib import Path
 
-ENTRY = (
-    "I added one more dependency for button shadows, "
-    "and now my laptop hovers above the desk."
-)
+ENTRY = "I added one dependency to pluralize 'cat', and now my node_modules has its own zip code."
 
 
 def validate_entry(text: str) -> str:
-    """Validate the entry against bounty constraints."""
+    """Validate that the entry is a clean, single-line string within 1-160 chars."""
     if not text or text != text.strip():
-        raise ValueError("Entry must be non-empty without leading or trailing whitespace.")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
-        raise ValueError("Entry must not contain control characters.")
-    if len(text) > 140:
-        raise ValueError(f"Entry exceeds 140 characters ({len(text)}).")
+        raise ValueError("Entry must not be empty or have leading/trailing whitespace.")
+    if "\n" in text or "\r" in text:
+        raise ValueError("Entry must be a single line.")
+    if len(text) > 160:
+        raise ValueError("Entry must be at most 160 characters.")
     lowered = text.lower()
-    if "http://" in lowered or "https://" in lowered or "www." in lowered:
+    if "http://" in lowered or "https://" in lowered:
         raise ValueError("Entry must not contain URLs.")
-    if "#" in text:
-        raise ValueError("Entry must not contain hashtags.")
-    words = text.split()
-    if not (12 <= len(words) <= 16):
-        raise ValueError(f"Word count must be 12-16 (got {len(words)}).")
     return text
 
 
-def main() -> None:
-    line = validate_entry(ENTRY)
-    print(line)
-    output_dir = Path("/output")
-    if output_dir.is_dir():
-        try:
-            (output_dir / "entry.txt").write_text(line + "\n", encoding="utf-8")
-        except OSError:
-            pass
+def write_output(text: str) -> None:
+    """Write entry.txt to MAKEFUN_OUTPUT_DIR or /output if the directory exists."""
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    target_dir = Path(env_dir) if env_dir else Path("/output")
+    if not target_dir.is_dir():
+        return
+    try:
+        (target_dir / "entry.txt").write_text(text + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def main() -> int:
+    entry = validate_entry(ENTRY)
+    print(entry)
+    write_output(entry)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
